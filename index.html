@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xgo Crypto Watch — Demo</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#0f141a;color:#e8eef4}
+  header{background:#161d25;border-bottom:1px solid #2a3644;padding:14px 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+  .brand{font-size:22px;font-weight:800;letter-spacing:.5px}
+  .brand span{color:#3aa0ff}
+  .demo-badge{background:#7a5b00;color:#ffe08a;border:1px solid #a8871f;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
+  main{max-width:1100px;margin:0 auto;padding:24px 16px 40px}
+  h1{font-size:32px;margin:8px 0 6px;text-align:center}
+  .sub{text-align:center;color:#aebccb;max-width:720px;margin:0 auto 6px}
+  .demo-note{text-align:center;color:#ffe08a;background:#2a2300;border:1px solid #a8871f;border-radius:8px;max-width:720px;margin:12px auto 20px;padding:10px 14px;font-size:14px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:20px}
+  .card{background:#161d25;border:1px solid #2a3644;border-radius:10px;padding:16px}
+  .card h2{font-size:13px;color:#aebccb;margin:0 0 6px;text-transform:uppercase;letter-spacing:.5px}
+  .card .big{font-size:26px;font-weight:800}
+  .card .small{color:#aebccb;font-size:13px;margin-top:4px}
+  .up{color:#4ade80}.down{color:#f87171}
+  .movers{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+  @media(max-width:640px){.movers{grid-template-columns:1fr}}
+  .mover-list{list-style:none;margin:0;padding:0}
+  .mover-list li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #2a3644;font-size:14px}
+  .mover-list li:last-child{border-bottom:none}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
+  .toolbar input,.toolbar select{padding:10px 12px;border:1px solid #3a4a5c;border-radius:8px;background:#1c2631;color:#fff;font-size:14px}
+  .toolbar input{flex:1;min-width:180px}
+  .toolbar button{padding:10px 16px;border:1px solid #3a4a5c;border-radius:8px;background:#1c2631;color:#fff;font-size:14px;cursor:pointer}
+  .toolbar button:hover{background:#243140}
+  .toolbar button.active{background:#2f7fd0;border-color:#2f7fd0}
+  .meta{color:#8fa1b3;font-size:13px;margin:0 0 12px}
+  table{width:100%;border-collapse:collapse;background:#161d25;border:1px solid #2a3644;border-radius:10px;overflow:hidden}
+  th,td{padding:11px 12px;text-align:left;font-size:14px;border-bottom:1px solid #2a3644}
+  th{color:#aebccb;font-size:12px;text-transform:uppercase;letter-spacing:.5px;background:#1c2631}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:#1a222c}
+  .coin-name{font-weight:700}
+  .coin-sym{color:#8fa1b3;font-size:12px;margin-left:6px}
+  .star{background:none;border:none;cursor:pointer;font-size:18px;color:#5b6b7d;padding:0 4px}
+  .star.on{color:#ffb02e}
+  .star:focus-visible,.toolbar button:focus-visible,.toolbar input:focus-visible,.toolbar select:focus-visible{outline:2px solid #3aa0ff;outline-offset:2px}
+  .empty{padding:18px;text-align:center;color:#aebccb}
+  section{margin-bottom:28px}
+  section>h2{font-size:20px;margin:0 0 12px}
+  footer{max-width:1100px;margin:0 auto;padding:0 16px 32px;color:#8fa1b3;font-size:13px;line-height:1.6}
+  footer b{color:#ffe08a}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Xgo <span>Crypto Watch</span></div>
+  <div class="demo-badge">DEMO ONLY — SIMULATED PRICES</div>
+</header>
+<main>
+  <h1>Xgo Crypto Watch</h1>
+  <p class="sub">A demo crypto watchlist dashboard. Prices move on a timer to feel live, but every number on this page is invented demo data.</p>
+  <p class="demo-note"><b>Demo data only — no live feed, no real trading, no real money.</b> Prices are simulated in your browser and are not connected to CoinGecko or any exchange. Nothing here is financial advice.</p>
+
+  <section aria-label="Demo portfolio">
+    <h2>Demo Portfolio</h2>
+    <div class="cards">
+      <div class="card"><h2>Total value (AUD)</h2><div class="big" id="pf-value">—</div><div class="small" id="pf-cost">—</div></div>
+      <div class="card"><h2>Profit / Loss</h2><div class="big" id="pf-pl">—</div><div class="small" id="pf-pl-pct">—</div></div>
+      <div class="card"><h2>Holdings</h2><div class="big" id="pf-count">—</div><div class="small">demo coins held</div></div>
+      <div class="card"><h2>Last simulated tick</h2><div class="big" id="last-tick" style="font-size:18px">—</div><div class="small">prices jitter every 3 seconds</div></div>
+    </div>
+    <table id="pf-table">
+      <thead><tr><th>Coin</th><th>Qty</th><th>Price (AUD)</th><th>Value (AUD)</th><th>P/L (AUD)</th></tr></thead>
+      <tbody id="pf-body"></tbody>
+    </table>
+  </section>
+
+  <section aria-label="Top movers">
+    <h2>Top Movers (24h, demo)</h2>
+    <div class="movers">
+      <div class="card"><h2>Top gainers</h2><ul class="mover-list" id="gainers"></ul></div>
+      <div class="card"><h2>Top losers</h2><ul class="mover-list" id="losers"></ul></div>
+    </div>
+  </section>
+
+  <section aria-label="Watchlist">
+    <h2>Watchlist — 8 demo coins (AUD)</h2>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Search coins, e.g. bitcoin, SOL, morpho…" aria-label="Search coins">
+      <select id="sort" aria-label="Sort coins">
+        <option value="marketcap">Sort: Market cap</option>
+        <option value="price-desc">Sort: Price high to low</option>
+        <option value="price-asc">Sort: Price low to high</option>
+        <option value="change-desc">Sort: 24h change high to low</option>
+        <option value="name">Sort: Name A–Z</option>
+      </select>
+      <button id="filter-all" class="active" type="button">All</button>
+      <button id="filter-gainers" type="button">Gainers</button>
+      <button id="filter-losers" type="button">Losers</button>
+      <button id="filter-watchlist" type="button">My watchlist</button>
+      <button id="pause-btn" type="button">Pause ticks</button>
+    </div>
+    <p class="meta" id="coin-count">Showing 8 demo coins</p>
+    <table>
+      <thead><tr><th>Watch</th><th>Coin</th><th>Price (AUD)</th><th>24h</th><th>7d</th><th>Market cap (AUD)</th><th>7-day trend</th></tr></thead>
+      <tbody id="coin-body"></tbody>
+    </table>
+    <p class="meta" id="no-results" hidden>No demo coins match that search or filter.</p>
+  </section>
+</main>
+<footer>
+  <p><b>Demo only.</b> All coins, prices, market caps, changes and portfolio figures on this page are invented example data generated in your browser. There is no live price feed, no CoinGecko connection, no account, no real trading and no real money involved. Do not make real investment decisions from this demo. For real prices, use a trusted, reputable source.</p>
+  <p>Xgo Crypto Watch v1.0 — original design, single file, works offline. No branding copied from any exchange.</p>
+</footer>
+<script>
+(function(){
+  "use strict";
+  // ---- Demo data only: invented AUD prices, not a live feed ----
+  var COINS = [
+    {symbol:"BTC",    name:"Bitcoin",  price:142850.00, change24: 2.4, change7d: 6.1,  mcap:2810000000000, spark:[138200,139500,141000,140400,142100,141600,142850]},
+    {symbol:"ETH",    name:"Ethereum", price:5120.00,   change24: 1.8, change7d: 4.3,  mcap:615000000000,  spark:[4880,4950,5020,4980,5080,5050,5120]},
+    {symbol:"SOL",    name:"Solana",   price:238.40,    change24: 5.6, change7d: 11.2, mcap:122000000000,  spark:[212,218,224,221,231,233,238.40]},
+    {symbol:"XRP",    name:"XRP",      price:3.85,      change24: 0.9, change7d:-2.0,  mcap:231000000000,  spark:[3.92,3.88,3.90,3.82,3.86,3.83,3.85]},
+    {symbol:"LINK",   name:"Chainlink",price:28.60,     change24:-2.2, change7d:-5.4,  mcap:19000000000,   spark:[30.4,30.1,29.6,29.2,28.9,28.8,28.60]},
+    {symbol:"ADA",    name:"Cardano",  price:1.12,      change24:-1.4, change7d:-3.1,  mcap:39000000000,   spark:[1.18,1.17,1.15,1.16,1.13,1.14,1.12]},
+    {symbol:"DOGE",   name:"Dogecoin", price:0.42,      change24: 8.2, change7d: 14.6, mcap:62000000000,   spark:[0.36,0.37,0.38,0.39,0.40,0.41,0.42]},
+    {symbol:"MORPHO", name:"Morpho",   price:1.92,      change24:-3.1, change7d:-7.8,  mcap:640000000,     spark:[2.08,2.05,2.01,1.99,1.96,1.94,1.92]}
+  ];
+  // Demo portfolio: invented holdings and buy prices (demo only).
+  var HOLDINGS = [
+    {symbol:"BTC",    qty:0.00110608, cost:140000.00},
+    {symbol:"MORPHO", qty:28.0775,    cost:1.75},
+    {symbol:"ETH",    qty:0.05,       cost:4800.00},
+    {symbol:"SOL",    qty:1.5,        cost:210.00}
+  ];
+  var WATCHLIST_DEFAULT = ["BTC","ETH","MORPHO"];
+  var watchlist = {};
+  var filter = "all";
+  var paused = false;
+  var tickTimer = null;
+
+  function loadWatchlist(){
+    try{
+      var saved = window.localStorage.getItem("xgo-crypto-watchlist");
+      if(saved){
+        var arr = JSON.parse(saved);
+        if(Array.isArray(arr)){ arr.forEach(function(s){ watchlist[s]=true; }); return; }
+      }
+    }catch(e){ /* storage unavailable (e.g. private mode) — use defaults */ }
+    WATCHLIST_DEFAULT.forEach(function(s){ watchlist[s]=true; });
+  }
+  function saveWatchlist(){
+    try{ window.localStorage.setItem("xgo-crypto-watchlist", JSON.stringify(Object.keys(watchlist))); }catch(e){ /* ignore */ }
+  }
+  function coinBySymbol(sym){
+    for(var i=0;i<COINS.length;i++){ if(COINS[i].symbol===sym) return COINS[i]; }
+    return null;
+  }
+  function fmtAUD(n){
+    return "A$" + n.toLocaleString("en-AU",{minimumFractionDigits:2, maximumFractionDigits:2});
+  }
+  function fmtSignedPct(n){
+    return (n>=0?"+":"") + n.toFixed(1) + "%";
+  }
+  function fmtMcap(n){
+    if(n>=1e12) return "A$" + (n/1e12).toFixed(2) + "T";
+    if(n>=1e9)  return "A$" + (n/1e9).toFixed(1) + "B";
+    return "A$" + (n/1e6).toFixed(0) + "M";
+  }
+  function sparkSVG(points, up){
+    var w=90, h=28, min=Math.min.apply(null,points), max=Math.max.apply(null,points);
+    var range=(max-min)||1;
+    var pts=points.map(function(p,i){
+      var x=(i/(points.length-1))*w;
+      var y=h-3-((p-min)/range)*(h-6);
+      return x.toFixed(1)+","+y.toFixed(1);
+    }).join(" ");
+    var colour=up?"#4ade80":"#f87171";
+    return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><polyline points="'+pts+'" fill="none" stroke="'+colour+'" stroke-width="1.5"/></svg>';
+  }
+  function esc(s){
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  function renderCoins(){
+    var q=document.getElementById("search").value.trim().toLowerCase();
+    var sort=document.getElementById("sort").value;
+    var list=COINS.filter(function(c){
+      if(q && c.name.toLowerCase().indexOf(q)===-1 && c.symbol.toLowerCase().indexOf(q)===-1) return false;
+      if(filter==="gainers" && c.change24<=0) return false;
+      if(filter==="losers" && c.change24>=0) return false;
+      if(filter==="watchlist" && !watchlist[c.symbol]) return false;
+      return true;
+    });
+    list.sort(function(a,b){
+      if(sort==="price-desc") return b.price-a.price;
+      if(sort==="price-asc") return a.price-b.price;
+      if(sort==="change-desc") return b.change24-a.change24;
+      if(sort==="name") return a.name.localeCompare(b.name);
+      return b.mcap-a.mcap; // marketcap default
+    });
+    var body=document.getElementById("coin-body");
+    var html="";
+    list.forEach(function(c){
+      var starred=!!watchlist[c.symbol];
+      html+='<tr data-symbol="'+c.symbol+'">'
+        +'<td><button type="button" class="star'+(starred?" on":"")+'" data-star="'+c.symbol+'" aria-label="'+(starred?"Remove ":"Add ")+esc(c.name)+' '+(starred?"from":"to")+' watchlist" aria-pressed="'+starred+'">'+(starred?"★":"☆")+'</button></td>'
+        +'<td><span class="coin-name">'+esc(c.name)+'</span><span class="coin-sym">'+c.symbol+'</span></td>'
+        +'<td>'+fmtAUD(c.price)+'</td>'
+        +'<td class="'+(c.change24>=0?"up":"down")+'">'+fmtSignedPct(c.change24)+'</td>'
+        +'<td class="'+(c.change7d>=0?"up":"down")+'">'+fmtSignedPct(c.change7d)+'</td>'
+        +'<td>'+fmtMcap(c.mcap)+'</td>'
+        +'<td>'+sparkSVG(c.spark, c.change7d>=0)+'</td>'
+        +'</tr>';
+    });
+    body.innerHTML=html;
+    document.getElementById("coin-count").textContent="Showing "+list.length+" of "+COINS.length+" demo coins";
+    document.getElementById("no-results").hidden=list.length!==0;
+  }
+
+  function renderMovers(){
+    var sorted=COINS.slice().sort(function(a,b){ return b.change24-a.change24; });
+    var gainers=sorted.slice(0,3);
+    var losers=sorted.slice(-3).reverse();
+    function rows(arr){
+      return arr.map(function(c){
+        return '<li><span><span class="coin-name">'+esc(c.name)+'</span><span class="coin-sym">'+c.symbol+'</span></span><span class="'+(c.change24>=0?"up":"down")+'">'+fmtSignedPct(c.change24)+'</span></li>';
+      }).join("");
+    }
+    document.getElementById("gainers").innerHTML=rows(gainers);
+    document.getElementById("losers").innerHTML=rows(losers);
+  }
+
+  function renderPortfolio(){
+    var totalValue=0, totalCost=0;
+    var rows="";
+    HOLDINGS.forEach(function(h){
+      var c=coinBySymbol(h.symbol);
+      if(!c) return;
+      var value=h.qty*c.price;
+      var cost=h.qty*h.cost;
+      var pl=value-cost;
+      totalValue+=value; totalCost+=cost;
+      rows+='<tr><td><span class="coin-name">'+esc(c.name)+'</span><span class="coin-sym">'+c.symbol+'</span></td>'
+        +'<td>'+h.qty+'</td>'
+        +'<td>'+fmtAUD(c.price)+'</td>'
+        +'<td>'+fmtAUD(value)+'</td>'
+        +'<td class="'+(pl>=0?"up":"down")+'">'+(pl>=0?"+":"−")+fmtAUD(Math.abs(pl))+'</td></tr>';
+    });
+    document.getElementById("pf-body").innerHTML=rows;
+    var pl=totalValue-totalCost;
+    var pct=totalCost>0 ? (pl/totalCost)*100 : 0;
+    document.getElementById("pf-value").textContent=fmtAUD(totalValue);
+    document.getElementById("pf-cost").textContent="Cost basis "+fmtAUD(totalCost)+" (demo)";
+    var plEl=document.getElementById("pf-pl");
+    plEl.textContent=(pl>=0?"+":"−")+fmtAUD(Math.abs(pl));
+    plEl.className="big "+(pl>=0?"up":"down");
+    document.getElementById("pf-pl-pct").textContent=fmtSignedPct(pct)+" vs cost basis (demo)";
+    document.getElementById("pf-count").textContent=String(HOLDINGS.length);
+  }
+
+  function renderAll(){
+    renderCoins();
+    renderMovers();
+    renderPortfolio();
+  }
+
+  function tick(){
+    // Simulated live-style movement: small random jitter, demo only.
+    COINS.forEach(function(c){
+      var jitter=(Math.random()-0.5)*0.008; // up to ±0.4%
+      c.price=c.price*(1+jitter);
+      c.spark.push(c.price);
+      if(c.spark.length>7) c.spark.shift();
+    });
+    document.getElementById("last-tick").textContent=new Date().toLocaleTimeString("en-AU");
+    renderAll();
+  }
+
+  function setFilter(name, btn){
+    filter=name;
+    ["all","gainers","losers","watchlist"].forEach(function(f){
+      document.getElementById("filter-"+f).classList.toggle("active", f===name);
+    });
+    renderCoins();
+  }
+
+  document.getElementById("search").addEventListener("input", renderCoins);
+  document.getElementById("sort").addEventListener("change", renderCoins);
+  document.getElementById("filter-all").addEventListener("click", function(){ setFilter("all"); });
+  document.getElementById("filter-gainers").addEventListener("click", function(){ setFilter("gainers"); });
+  document.getElementById("filter-losers").addEventListener("click", function(){ setFilter("losers"); });
+  document.getElementById("filter-watchlist").addEventListener("click", function(){ setFilter("watchlist"); });
+  document.getElementById("coin-body").addEventListener("click", function(e){
+    var btn=e.target.closest ? e.target.closest("[data-star]") : null;
+    if(!btn) return;
+    var sym=btn.getAttribute("data-star");
+    if(watchlist[sym]){ delete watchlist[sym]; } else { watchlist[sym]=true; }
+    saveWatchlist();
+    renderCoins();
+  });
+  document.getElementById("pause-btn").addEventListener("click", function(){
+    paused=!paused;
+    this.textContent=paused?"Resume ticks":"Pause ticks";
+    if(paused && tickTimer){ clearInterval(tickTimer); tickTimer=null; }
+    if(!paused && !tickTimer){ tickTimer=setInterval(tick,3000); }
+  });
+
+  loadWatchlist();
+  renderAll();
+  document.getElementById("last-tick").textContent=new Date().toLocaleTimeString("en-AU");
+  tickTimer=setInterval(tick,3000);
+
+  // Test hook (harmless in the browser): lets automated checks drive the app.
+  window.XgoCryptoWatch={coins:COINS, holdings:HOLDINGS, tick:tick, getWatchlist:function(){ return Object.keys(watchlist); }, renderAll:renderAll};
+})();
+</script>
+</body>
+</html>
