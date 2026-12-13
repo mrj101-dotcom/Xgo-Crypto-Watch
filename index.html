@@ -7,7 +7,22 @@
 <style>
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#0f141a;color:#e8eef4}
-  header{background:#161d25;border-bottom:1px solid #2a3644;padding:14px 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+  header{background:rgba(22,29,37,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #2a3644;padding:12px 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+  :root{--radius:16px;--shadow:0 8px 28px rgba(0,0,0,.35),0 1px 4px rgba(0,0,0,.3)}
+  body{line-height:1.5}
+  .card,.movers .card{background:rgba(22,29,37,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:var(--radius);box-shadow:var(--shadow)}
+  table{border-radius:var(--radius)}
+  .card .big,td{font-variant-numeric:tabular-nums}
+  .toolbar button,.toolbar input,.toolbar select{min-height:44px}
+  .toolbar button:focus-visible,.star:focus-visible{outline:3px solid #3aa0ff;outline-offset:2px}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  .demo-log{list-style:none;margin:0;padding:0;font-size:13px;color:#c8d4e0}
+  .demo-log li{padding:8px 0;border-bottom:1px solid #2a3644;display:flex;gap:8px}
+  .demo-log li:last-child{border-bottom:0}
+  .demo-log time{color:#8fa1b3;font-variant-numeric:tabular-nums;flex:none}
+  .log-card{padding:16px}
+  .log-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .log-head button{min-height:40px;padding:8px 14px;border:1px solid #3a4a5c;border-radius:12px;background:#1c2631;color:#fff;cursor:pointer}
   .brand{font-size:22px;font-weight:800;letter-spacing:.5px}
   .brand span{color:#3aa0ff}
   .demo-badge{background:#7a5b00;color:#ffe08a;border:1px solid #a8871f;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
@@ -52,7 +67,7 @@
 </head>
 <body>
 <header>
-  <div class="brand">Xgo <span>Crypto Watch</span></div>
+  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3aa0ff" stroke-width="1.8" aria-hidden="true" style="vertical-align:-4px"><path d="M4 17l5-6 4 3 7-8"/><path d="M20 6v4h-4"/></svg> Xgo <span>Crypto Watch</span> <span style="font-size:13px;color:#8fa1b3">v1.1</span></div>
   <div class="demo-badge">DEMO ONLY — SIMULATED PRICES</div>
 </header>
 <main>
@@ -106,10 +121,17 @@
     </table>
     <p class="meta" id="no-results" hidden>No demo coins match that search or filter.</p>
   </section>
+
+  <section class="card log-card" aria-label="Demo log">
+    <div class="log-head"><h2 style="margin:0">Demo log</h2><button id="clear-log-btn" type="button">Clear demo log</button></div>
+    <p class="meta" style="margin:6px 0 8px">Demo log &middot; simulated entries only &mdash; invented price ticks and watchlist actions, not real market data. Newest first, kept to the latest 8.</p>
+    <ul class="demo-log" id="demo-log"></ul>
+  </section>
 </main>
 <footer>
   <p><b>Demo only.</b> All coins, prices, market caps, changes and portfolio figures on this page are invented example data generated in your browser. There is no live price feed, no CoinGecko connection, no account, no real trading and no real money involved. Do not make real investment decisions from this demo. For real prices, use a trusted, reputable source.</p>
-  <p>Xgo Crypto Watch v1.0 — original design, single file, works offline. No branding copied from any exchange.</p>
+  <p>Xgo Crypto Watch v1.1 — original design, single file, works offline. No branding copied from any exchange.</p>
+  <p>Privacy: local-only. Watchlist ticks are saved only in this browser (local storage); no account, no server, no price feed, and no data is sent anywhere.</p>
 </footer>
 <script>
 (function(){
@@ -133,6 +155,15 @@
     {symbol:"SOL",    qty:1.5,        cost:210.00}
   ];
   var WATCHLIST_DEFAULT = ["BTC","ETH","MORPHO"];
+  function logDemo(msg){
+    var el=document.getElementById("demo-log"); if(!el) return;
+    var li=document.createElement("li");
+    var tm=document.createElement("time"); tm.textContent=new Date().toLocaleTimeString("en-AU");
+    var sp=document.createElement("span"); sp.textContent=msg;
+    li.appendChild(tm); li.appendChild(sp);
+    el.insertBefore(li, el.firstChild);
+    while(el.children.length>8) el.removeChild(el.lastChild);
+  }
   var watchlist = {};
   var filter = "all";
   var paused = false;
@@ -274,6 +305,7 @@
     });
     document.getElementById("last-tick").textContent=new Date().toLocaleTimeString("en-AU");
     renderAll();
+    var btc=coinBySymbol("BTC"); if(btc) logDemo("Simulated tick (demo): BTC "+fmtAUD(btc.price)+", portfolio "+fmtAUD(HOLDINGS.reduce(function(a,h){var c=coinBySymbol(h.symbol);return a+(c?h.qty*c.price:0);},0))+ ".");
   }
 
   function setFilter(name, btn){
@@ -294,24 +326,27 @@
     var btn=e.target.closest ? e.target.closest("[data-star]") : null;
     if(!btn) return;
     var sym=btn.getAttribute("data-star");
-    if(watchlist[sym]){ delete watchlist[sym]; } else { watchlist[sym]=true; }
+    if(watchlist[sym]){ delete watchlist[sym]; logDemo("Removed "+sym+" from demo watchlist."); } else { watchlist[sym]=true; logDemo("Added "+sym+" to demo watchlist."); }
     saveWatchlist();
     renderCoins();
   });
   document.getElementById("pause-btn").addEventListener("click", function(){
     paused=!paused;
+    logDemo(paused?"Simulated ticks paused (demo).":"Simulated ticks resumed (demo).");
     this.textContent=paused?"Resume ticks":"Pause ticks";
     if(paused && tickTimer){ clearInterval(tickTimer); tickTimer=null; }
     if(!paused && !tickTimer){ tickTimer=setInterval(tick,3000); }
   });
 
+  document.getElementById("clear-log-btn").addEventListener("click", function(){ var el=document.getElementById("demo-log"); if(el) el.innerHTML=""; logDemo("Demo log cleared (demo)."); });
   loadWatchlist();
   renderAll();
+  logDemo("Demo log started — 8 demo coins, simulated prices only, no live feed.");
   document.getElementById("last-tick").textContent=new Date().toLocaleTimeString("en-AU");
   tickTimer=setInterval(tick,3000);
 
   // Test hook (harmless in the browser): lets automated checks drive the app.
-  window.XgoCryptoWatch={coins:COINS, holdings:HOLDINGS, tick:tick, getWatchlist:function(){ return Object.keys(watchlist); }, renderAll:renderAll};
+  window.XgoCryptoWatch={coins:COINS, holdings:HOLDINGS, tick:tick, getWatchlist:function(){ return Object.keys(watchlist); }, renderAll:renderAll, logDemo:logDemo};
 })();
 </script>
 </body>
