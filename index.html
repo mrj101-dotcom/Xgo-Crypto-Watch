@@ -10,7 +10,7 @@
   header{background:rgba(22,29,37,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #2a3644;padding:12px 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
   :root{--radius:16px;--shadow:0 8px 28px rgba(0,0,0,.35),0 1px 4px rgba(0,0,0,.3)}
   body{line-height:1.5}
-  .card,.movers .card{background:rgba(22,29,37,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .card,.movers .card{content-visibility:auto;contain-intrinsic-size:auto 180px;background:rgba(22,29,37,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:var(--radius);box-shadow:var(--shadow)}
   table{border-radius:var(--radius)}
   .card .big,td{font-variant-numeric:tabular-nums}
   .toolbar button,.toolbar input,.toolbar select{min-height:44px}
@@ -67,7 +67,7 @@
 </head>
 <body>
 <header>
-  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3aa0ff" stroke-width="1.8" aria-hidden="true" style="vertical-align:-4px"><path d="M4 17l5-6 4 3 7-8"/><path d="M20 6v4h-4"/></svg> Xgo <span>Crypto Watch</span> <span style="font-size:13px;color:#8fa1b3">v1.1</span></div>
+  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3aa0ff" stroke-width="1.8" aria-hidden="true" style="vertical-align:-4px"><path d="M4 17l5-6 4 3 7-8"/><path d="M20 6v4h-4"/></svg> Xgo <span>Crypto Watch</span> <span style="font-size:13px;color:#8fa1b3">v1.2</span></div>
   <div class="demo-badge">DEMO ONLY — SIMULATED PRICES</div>
 </header>
 <main>
@@ -130,7 +130,7 @@
 </main>
 <footer>
   <p><b>Demo only.</b> All coins, prices, market caps, changes and portfolio figures on this page are invented example data generated in your browser. There is no live price feed, no CoinGecko connection, no account, no real trading and no real money involved. Do not make real investment decisions from this demo. For real prices, use a trusted, reputable source.</p>
-  <p>Xgo Crypto Watch v1.1 — original design, single file, works offline. No branding copied from any exchange.</p>
+  <p>Xgo Crypto Watch v1.2 — original design, single file, works offline. No branding copied from any exchange.</p>
   <p>Privacy: local-only. Watchlist ticks are saved only in this browser (local storage); no account, no server, no price feed, and no data is sent anywhere.</p>
 </footer>
 <script>
@@ -156,7 +156,7 @@
   ];
   var WATCHLIST_DEFAULT = ["BTC","ETH","MORPHO"];
   function logDemo(msg){
-    var el=document.getElementById("demo-log"); if(!el) return;
+    var el=$demoLog; if(!el) return;
     var li=document.createElement("li");
     var tm=document.createElement("time"); tm.textContent=new Date().toLocaleTimeString("en-AU");
     var sp=document.createElement("span"); sp.textContent=msg;
@@ -168,6 +168,23 @@
   var filter = "all";
   var paused = false;
   var tickTimer = null;
+  /* Perf v1.2: one cached Intl formatter (was a fresh toLocaleString per
+     cell per render) and one cached lookup per DOM node. */
+  var fmtAUD2 = new Intl.NumberFormat("en-AU",{minimumFractionDigits:2, maximumFractionDigits:2});
+  var $search=document.getElementById("search"), $sort=document.getElementById("sort"),
+      $coinBody=document.getElementById("coin-body"), $coinCount=document.getElementById("coin-count"),
+      $noResults=document.getElementById("no-results"), $gainers=document.getElementById("gainers"),
+      $losers=document.getElementById("losers"), $pfBody=document.getElementById("pf-body"),
+      $pfValue=document.getElementById("pf-value"), $pfCost=document.getElementById("pf-cost"),
+      $pfPl=document.getElementById("pf-pl"), $pfPlPct=document.getElementById("pf-pl-pct"),
+      $pfCount=document.getElementById("pf-count"), $lastTick=document.getElementById("last-tick"),
+      $demoLog=document.getElementById("demo-log");
+  function setText(el,txt){ if(el && el.textContent!==txt) el.textContent=txt; }
+  /* Coin rows are built once; ticks update their cells in place instead of
+     rebuilding the whole table + 8 sparklines every 3 seconds. */
+  var coinRows={}; /* symbol -> {tr, star, price, ch24, ch7d, poly} */
+  var pfRows={};   /* symbol -> {value, pl} cells of the portfolio table */
+  var lastMoverKey="";
 
   function loadWatchlist(){
     try{
@@ -187,7 +204,7 @@
     return null;
   }
   function fmtAUD(n){
-    return "A$" + n.toLocaleString("en-AU",{minimumFractionDigits:2, maximumFractionDigits:2});
+    return "A$" + fmtAUD2.format(n);
   }
   function fmtSignedPct(n){
     return (n>=0?"+":"") + n.toFixed(1) + "%";
@@ -196,6 +213,15 @@
     if(n>=1e12) return "A$" + (n/1e12).toFixed(2) + "T";
     if(n>=1e9)  return "A$" + (n/1e9).toFixed(1) + "B";
     return "A$" + (n/1e6).toFixed(0) + "M";
+  }
+  function sparkPoints(points){
+    var w=90, h=28, min=Math.min.apply(null,points), max=Math.max.apply(null,points);
+    var range=(max-min)||1;
+    return points.map(function(p,i){
+      var x=(i/(points.length-1))*w;
+      var y=h-3-((p-min)/range)*(h-6);
+      return x.toFixed(1)+","+y.toFixed(1);
+    }).join(" ");
   }
   function sparkSVG(points, up){
     var w=90, h=28, min=Math.min.apply(null,points), max=Math.max.apply(null,points);
@@ -212,9 +238,42 @@
     return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   }
 
+  function buildCoinRows(){
+    /* One row per coin, built once; filtering/sorting only re-orders the
+       existing <tr> nodes (appendChild moves them — no re-parse, no new
+       listeners, star state survives). */
+    var frag=document.createDocumentFragment();
+    COINS.forEach(function(c){
+      var tr=document.createElement("tr"); tr.dataset.symbol=c.symbol;
+      tr.innerHTML='<td><button type="button" class="star" data-star="'+c.symbol+'" aria-label="Add '+esc(c.name)+' to watchlist" aria-pressed="false">☆</button></td>'
+        +'<td><span class="coin-name">'+esc(c.name)+'</span><span class="coin-sym">'+c.symbol+'</span></td>'
+        +'<td class="c-price"></td><td class="c-ch24"></td><td class="c-ch7d"></td><td class="c-mcap"></td>'
+        +'<td>'+sparkSVG(c.spark, c.change7d>=0)+'</td>';
+      coinRows[c.symbol]={tr:tr, star:tr.querySelector("[data-star]"),
+        price:tr.querySelector(".c-price"), ch24:tr.querySelector(".c-ch24"),
+        ch7d:tr.querySelector(".c-ch7d"), mcap:tr.querySelector(".c-mcap"),
+        poly:tr.querySelector("polyline")};
+      frag.appendChild(tr);
+    });
+    $coinBody.innerHTML=""; $coinBody.appendChild(frag);
+  }
+  function updateCoinRow(c){
+    var r=coinRows[c.symbol]; if(!r) return;
+    var starred=!!watchlist[c.symbol];
+    setText(r.price, fmtAUD(c.price));
+    setText(r.ch24, fmtSignedPct(c.change24)); r.ch24.className="c-ch24 "+(c.change24>=0?"up":"down");
+    setText(r.ch7d, fmtSignedPct(c.change7d)); r.ch7d.className="c-ch7d "+(c.change7d>=0?"up":"down");
+    setText(r.mcap, fmtMcap(c.mcap));
+    if(r.poly){ var pts=sparkPoints(c.spark); if(r.poly.getAttribute("points")!==pts) r.poly.setAttribute("points",pts);
+      r.poly.setAttribute("stroke", c.change7d>=0?"#4ade80":"#f87171"); }
+    r.star.className="star"+(starred?" on":"");
+    r.star.textContent=starred?"★":"☆";
+    r.star.setAttribute("aria-label",(starred?"Remove ":"Add ")+c.name+(starred?" from":" to")+" watchlist");
+    r.star.setAttribute("aria-pressed", String(starred));
+  }
   function renderCoins(){
-    var q=document.getElementById("search").value.trim().toLowerCase();
-    var sort=document.getElementById("sort").value;
+    var q=$search.value.trim().toLowerCase();
+    var sort=$sort.value;
     var list=COINS.filter(function(c){
       if(q && c.name.toLowerCase().indexOf(q)===-1 && c.symbol.toLowerCase().indexOf(q)===-1) return false;
       if(filter==="gainers" && c.change24<=0) return false;
@@ -229,41 +288,46 @@
       if(sort==="name") return a.name.localeCompare(b.name);
       return b.mcap-a.mcap; // marketcap default
     });
-    var body=document.getElementById("coin-body");
-    var html="";
-    list.forEach(function(c){
-      var starred=!!watchlist[c.symbol];
-      html+='<tr data-symbol="'+c.symbol+'">'
-        +'<td><button type="button" class="star'+(starred?" on":"")+'" data-star="'+c.symbol+'" aria-label="'+(starred?"Remove ":"Add ")+esc(c.name)+' '+(starred?"from":"to")+' watchlist" aria-pressed="'+starred+'">'+(starred?"★":"☆")+'</button></td>'
-        +'<td><span class="coin-name">'+esc(c.name)+'</span><span class="coin-sym">'+c.symbol+'</span></td>'
-        +'<td>'+fmtAUD(c.price)+'</td>'
-        +'<td class="'+(c.change24>=0?"up":"down")+'">'+fmtSignedPct(c.change24)+'</td>'
-        +'<td class="'+(c.change7d>=0?"up":"down")+'">'+fmtSignedPct(c.change7d)+'</td>'
-        +'<td>'+fmtMcap(c.mcap)+'</td>'
-        +'<td>'+sparkSVG(c.spark, c.change7d>=0)+'</td>'
-        +'</tr>';
-    });
-    body.innerHTML=html;
-    document.getElementById("coin-count").textContent="Showing "+list.length+" of "+COINS.length+" demo coins";
-    document.getElementById("no-results").hidden=list.length!==0;
+    /* Re-order existing rows; hide the rest instead of destroying them. */
+    var shown={};
+    list.forEach(function(c){ shown[c.symbol]=true; updateCoinRow(c); $coinBody.appendChild(coinRows[c.symbol].tr); });
+    COINS.forEach(function(c){ coinRows[c.symbol].tr.hidden=!shown[c.symbol]; });
+    setText($coinCount, "Showing "+list.length+" of "+COINS.length+" demo coins");
+    $noResults.hidden=list.length!==0;
   }
 
   function renderMovers(){
     var sorted=COINS.slice().sort(function(a,b){ return b.change24-a.change24; });
     var gainers=sorted.slice(0,3);
     var losers=sorted.slice(-3).reverse();
+    /* Movers only re-render when the order actually changes (ticks jitter
+       price, not 24h change, so this is usually a no-op). */
+    var key=gainers.map(function(c){return c.symbol;}).join(",")+"|"+losers.map(function(c){return c.symbol;}).join(",");
+    if(key===lastMoverKey) return;
+    lastMoverKey=key;
     function rows(arr){
       return arr.map(function(c){
         return '<li><span><span class="coin-name">'+esc(c.name)+'</span><span class="coin-sym">'+c.symbol+'</span></span><span class="'+(c.change24>=0?"up":"down")+'">'+fmtSignedPct(c.change24)+'</span></li>';
       }).join("");
     }
-    document.getElementById("gainers").innerHTML=rows(gainers);
-    document.getElementById("losers").innerHTML=rows(losers);
+    $gainers.innerHTML=rows(gainers);
+    $losers.innerHTML=rows(losers);
   }
 
+  function buildPortfolioRows(){
+    var frag=document.createDocumentFragment();
+    HOLDINGS.forEach(function(h){
+      var c=coinBySymbol(h.symbol); if(!c) return;
+      var tr=document.createElement("tr");
+      tr.innerHTML='<td><span class="coin-name">'+esc(c.name)+'</span><span class="coin-sym">'+c.symbol+'</span></td>'
+        +'<td>'+h.qty+'</td><td class="p-price"></td><td class="p-value"></td><td class="p-pl"></td>';
+      pfRows[h.symbol]={price:tr.querySelector(".p-price"), value:tr.querySelector(".p-value"), pl:tr.querySelector(".p-pl")};
+      frag.appendChild(tr);
+    });
+    $pfBody.innerHTML=""; $pfBody.appendChild(frag);
+  }
   function renderPortfolio(){
     var totalValue=0, totalCost=0;
-    var rows="";
     HOLDINGS.forEach(function(h){
       var c=coinBySymbol(h.symbol);
       if(!c) return;
@@ -271,22 +335,22 @@
       var cost=h.qty*h.cost;
       var pl=value-cost;
       totalValue+=value; totalCost+=cost;
-      rows+='<tr><td><span class="coin-name">'+esc(c.name)+'</span><span class="coin-sym">'+c.symbol+'</span></td>'
-        +'<td>'+h.qty+'</td>'
-        +'<td>'+fmtAUD(c.price)+'</td>'
-        +'<td>'+fmtAUD(value)+'</td>'
-        +'<td class="'+(pl>=0?"up":"down")+'">'+(pl>=0?"+":"−")+fmtAUD(Math.abs(pl))+'</td></tr>';
+      var r=pfRows[h.symbol];
+      if(r){
+        setText(r.price, fmtAUD(c.price));
+        setText(r.value, fmtAUD(value));
+        setText(r.pl, (pl>=0?"+":"−")+fmtAUD(Math.abs(pl)));
+        r.pl.className="p-pl "+(pl>=0?"up":"down");
+      }
     });
-    document.getElementById("pf-body").innerHTML=rows;
     var pl=totalValue-totalCost;
     var pct=totalCost>0 ? (pl/totalCost)*100 : 0;
-    document.getElementById("pf-value").textContent=fmtAUD(totalValue);
-    document.getElementById("pf-cost").textContent="Cost basis "+fmtAUD(totalCost)+" (demo)";
-    var plEl=document.getElementById("pf-pl");
-    plEl.textContent=(pl>=0?"+":"−")+fmtAUD(Math.abs(pl));
-    plEl.className="big "+(pl>=0?"up":"down");
-    document.getElementById("pf-pl-pct").textContent=fmtSignedPct(pct)+" vs cost basis (demo)";
-    document.getElementById("pf-count").textContent=String(HOLDINGS.length);
+    setText($pfValue, fmtAUD(totalValue));
+    setText($pfCost, "Cost basis "+fmtAUD(totalCost)+" (demo)");
+    setText($pfPl, (pl>=0?"+":"−")+fmtAUD(Math.abs(pl)));
+    $pfPl.className="big "+(pl>=0?"up":"down");
+    setText($pfPlPct, fmtSignedPct(pct)+" vs cost basis (demo)");
+    setText($pfCount, String(HOLDINGS.length));
   }
 
   function renderAll(){
@@ -303,26 +367,33 @@
       c.spark.push(c.price);
       if(c.spark.length>7) c.spark.shift();
     });
-    document.getElementById("last-tick").textContent=new Date().toLocaleTimeString("en-AU");
+    setText($lastTick, new Date().toLocaleTimeString("en-AU"));
     renderAll();
     var btc=coinBySymbol("BTC"); if(btc) logDemo("Simulated tick (demo): BTC "+fmtAUD(btc.price)+", portfolio "+fmtAUD(HOLDINGS.reduce(function(a,h){var c=coinBySymbol(h.symbol);return a+(c?h.qty*c.price:0);},0))+ ".");
   }
 
+  var filterBtns={};
+  ["all","gainers","losers","watchlist"].forEach(function(f){ filterBtns[f]=document.getElementById("filter-"+f); });
   function setFilter(name, btn){
     filter=name;
     ["all","gainers","losers","watchlist"].forEach(function(f){
-      document.getElementById("filter-"+f).classList.toggle("active", f===name);
+      if(filterBtns[f]) filterBtns[f].classList.toggle("active", f===name);
     });
     renderCoins();
   }
 
-  document.getElementById("search").addEventListener("input", renderCoins);
-  document.getElementById("sort").addEventListener("change", renderCoins);
+  /* Perf v1.2: debounce search (was a full re-render per keystroke). */
+  var searchTimer=null;
+  $search.addEventListener("input", function(){
+    if(searchTimer) clearTimeout(searchTimer);
+    searchTimer=setTimeout(renderCoins, 150);
+  });
+  $sort.addEventListener("change", renderCoins);
   document.getElementById("filter-all").addEventListener("click", function(){ setFilter("all"); });
   document.getElementById("filter-gainers").addEventListener("click", function(){ setFilter("gainers"); });
   document.getElementById("filter-losers").addEventListener("click", function(){ setFilter("losers"); });
   document.getElementById("filter-watchlist").addEventListener("click", function(){ setFilter("watchlist"); });
-  document.getElementById("coin-body").addEventListener("click", function(e){
+  $coinBody.addEventListener("click", function(e){
     var btn=e.target.closest ? e.target.closest("[data-star]") : null;
     if(!btn) return;
     var sym=btn.getAttribute("data-star");
@@ -331,19 +402,27 @@
     renderCoins();
   });
   document.getElementById("pause-btn").addEventListener("click", function(){
+    /* pause/resume also stops the timer while the tab is hidden */
     paused=!paused;
     logDemo(paused?"Simulated ticks paused (demo).":"Simulated ticks resumed (demo).");
     this.textContent=paused?"Resume ticks":"Pause ticks";
-    if(paused && tickTimer){ clearInterval(tickTimer); tickTimer=null; }
-    if(!paused && !tickTimer){ tickTimer=setInterval(tick,3000); }
+    if(paused) stopTicks(); else startTicks();
   });
 
-  document.getElementById("clear-log-btn").addEventListener("click", function(){ var el=document.getElementById("demo-log"); if(el) el.innerHTML=""; logDemo("Demo log cleared (demo)."); });
+  document.getElementById("clear-log-btn").addEventListener("click", function(){ if($demoLog) $demoLog.innerHTML=""; logDemo("Demo log cleared (demo)."); });
+  function startTicks(){ if(!tickTimer) tickTimer=setInterval(tick,3000); }
+  function stopTicks(){ if(tickTimer){ clearInterval(tickTimer); tickTimer=null; } }
+  document.addEventListener("visibilitychange", function(){
+    if(document.hidden) stopTicks();
+    else if(!paused) startTicks();
+  });
   loadWatchlist();
+  buildCoinRows();
+  buildPortfolioRows();
   renderAll();
   logDemo("Demo log started — 8 demo coins, simulated prices only, no live feed.");
-  document.getElementById("last-tick").textContent=new Date().toLocaleTimeString("en-AU");
-  tickTimer=setInterval(tick,3000);
+  setText($lastTick, new Date().toLocaleTimeString("en-AU"));
+  startTicks();
 
   // Test hook (harmless in the browser): lets automated checks drive the app.
   window.XgoCryptoWatch={coins:COINS, holdings:HOLDINGS, tick:tick, getWatchlist:function(){ return Object.keys(watchlist); }, renderAll:renderAll, logDemo:logDemo};

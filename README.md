@@ -1,4 +1,4 @@
-# Xgo Crypto Watch — Demo — v1.1
+# Xgo Crypto Watch — Demo — v1.2
 
 An original demo crypto watchlist dashboard, single-file HTML, in the
 same dark style as the Xgo Exchange demo and the Xgo Threat Intel
@@ -51,12 +51,14 @@ network calls, works offline.
 
 
 ## Changelog
+- v1.2 (13 Dec 2026): Peak Performance upgrade — coin and portfolio rows are built once and updated in place on ticks (price/change cells + sparkline polyline points only, no full table + 8-sparkline rebuild every 3 s); one cached Intl.NumberFormat replaces a fresh toLocaleString per cell per render; movers re-render only when their order actually changes; search debounced 150 ms (was a full re-render per keystroke); all DOM refs cached at init; tick timer stops while the tab is hidden and resumes on return; cards use content-visibility to skip off-screen paint. All features, demo log (capped 8, "Demo log · simulated entries only") and honest limits unchanged; no price change; nothing published.
 - v1.1 (13 Dec 2026): 2027-spec polish — glassy rounded cards with soft shadows, tighter header with version and SVG icon, tabular numbers, 44px touch targets and focus-visible outlines, responsive layout, reduced-motion support, and a capped (8) on-screen demo log ("Demo log · simulated entries only", with Clear button) logging simulated ticks, pause/resume and watchlist adds/removes. Added explicit local-only privacy note. Demo warnings and honest limits unchanged; no price change; nothing published.
 
 ## Testing
 
 - `node --check` on the extracted script: pass (no syntax errors)
 - Re-tested after v1.1 (13 Dec 2026): 21/21 pass, 0 errors — including demo-log start/cap/clear, tick logging, search/filter, pause toggle and watchlist star.
+- Re-tested after v1.2 Peak Performance upgrade (13 Dec 2026): 17/17 pass, 0 errors — including in-place tick updates (same 8 rows), debounced search (morpho → 1 row, no-match empty state), gainers 5 / losers 3 filters, star + watchlist persistence, sort, pause toggle and demo-log cap.
 - jsdom functional tests: **39/39 pass, 0 errors** — page loads with
   demo-only / no-live-feed / no-real-money labelling and no fetch/XHR,
   8 coin rows render (BTC A$142,850.00, MORPHO A$1.92, DOGE +8.2%,
